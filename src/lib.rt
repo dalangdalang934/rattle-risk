@@ -1,0 +1,5 @@
+//! Linear stop-based sizing and binary-outcome risk metrics.
+#![dialect(Rust)]
+mod engine;
+mod sizing;
+pub use engine::{Error, Position, SCALE, expectancy, kelly, size};

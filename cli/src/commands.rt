@@ -1,0 +1,127 @@
+use rattle_risk::{SCALE, expectancy, kelly, size};
+
+const USAGE: &str = "Position sizing, expectancy and Kelly | 仓位风险工具
+  ./risk size EQUITY RISK_BPS ENTRY STOP
+  ./risk expectancy WIN_BPS WIN_R LOSS_R
+  ./risk kelly WIN_BPS PAYOFF FRACTION_BPS CAP_BPS
+
+Money, prices and R-multiples accept at most 8 decimal places.
+Rates are nonnegative integer basis points.
+Examples:
+  ./risk size 10000 100 100 95
+  ./risk expectancy 4000 3 1
+  ./risk kelly 5000 2 5000 2500";
+
+fn decimal(text: &str) -> Result<u64, &'static str> {
+    let invalid = "expected a nonnegative decimal with at most 8 places";
+    let (whole, fraction) = match text.split_once('.') {
+        Some((_, "")) => return Err(invalid),
+        Some(parts) => parts,
+        None => (text, ""),
+    };
+    if whole.is_empty() || fraction.len() > 8 {
+        return Err(invalid);
+    }
+    let mut value = 0u64;
+    for part in [whole, fraction] {
+        for digit in part.bytes() {
+            if !digit.is_ascii_digit() {
+                return Err(invalid);
+            }
+            value = value.checked_mul(10).ok_or("number too large")?;
+            value = value
+                .checked_add((digit - b'0') as u64)
+                .ok_or("number too large")?;
+        }
+    }
+    for _ in fraction.len()..8 {
+        value = value.checked_mul(10).ok_or("number too large")?;
+    }
+    Ok(value)
+}
+
+fn display(value: u64) -> String {
+    format!("{}.{:08}", value / SCALE, value % SCALE)
+}
+
+fn display_signed(value: i128) -> String {
+    let sign = if value < 0 { "-" } else { "" };
+    let magnitude = value.unsigned_abs();
+    format!(
+        "{}{}.{:08}",
+        sign,
+        magnitude / SCALE as u128,
+        magnitude % SCALE as u128
+    )
+}
+
+fn bps(text: &str) -> Result<u64, &'static str> {
+    text.parse::<u64>()
+        .map_err(|_| "expected nonnegative integer basis points")
+}
+
+fn run(args: &[String]) -> Result<(), String> {
+    match args.first().map(String::as_str) {
+        Some("size") if args.len() == 5 => {
+            let position = size(
+                decimal(&args[1])?,
+                bps(&args[2])?,
+                decimal(&args[3])?,
+                decimal(&args[4])?,
+            )
+            .map_err(|error| format!("{error:?}"))?;
+            println!(
+                "budget={} distance={} quantity={} notional_risk={} notional={}",
+                display(position.budget),
+                display(position.distance),
+                display(position.quantity),
+                display(position.notional_risk),
+                display(position.notional)
+            );
+        }
+        Some("expectancy") if args.len() == 4 => {
+            let value = expectancy(bps(&args[1])?, decimal(&args[2])?, decimal(&args[3])?)
+                .map_err(|error| format!("{error:?}"))?;
+            println!("expectancy_r={}", display_signed(value));
+        }
+        Some("kelly") if args.len() == 5 => {
+            let value = kelly(
+                bps(&args[1])?,
+                decimal(&args[2])?,
+                bps(&args[3])?,
+                bps(&args[4])?,
+            )
+            .map_err(|error| format!("{error:?}"))?;
+            println!("kelly_bps={value}");
+        }
+        _ => return Err(USAGE.to_string()),
+    }
+    Ok(())
+}
+
+pub fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.is_empty() || args[0] == "--help" || args[0] == "-h" {
+        println!("{USAGE}");
+        return;
+    }
+    if let Err(error) = run(&args) {
+        eprintln!("{error}");
+        std::process::exit(2);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_point_round_trip() {
+        let ticks = decimal("123.00000001").unwrap();
+        assert_eq!(display(ticks), "123.00000001");
+        assert_eq!(display_signed(-(ticks as i128)), "-123.00000001");
+        assert_eq!(bps("100").unwrap(), 100);
+        assert!(decimal("0.000000001").is_err());
+        assert!(bps("-1").is_err());
+    }
+}

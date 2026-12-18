@@ -1,0 +1,10 @@
+//! Round the modelled stop loss up to a whole quote tick.
+#![dialect(Rattle)]
+
+#[total]
+pub fn notional_risk(equity: u64, quantity: u64, distance: u64) -> u64
+    requires { quantity * distance ≤ equity * 100000000 }
+    ensures { (result ≤ equity) × (result ≡ (quantity * distance + 99999999) / 100000000) }
+{
+    ((quantity as u128 * distance as u128 + 99_999_999) / 100_000_000) as u64
+}

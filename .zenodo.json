@@ -1,0 +1,30 @@
+{
+  "title": "rattle-risk v0.1.0: Fixed-Point Position Sizing, R-Multiple Expectancy and Fractional Kelly with Anthropic Rattle & AnTT Contracts",
+  "upload_type": "software",
+  "description": "<p>Offline 8-decimal fixed-point position sizing, r-multiple expectancy and fractional Kelly library and CLI for Anthropic Rattle. Includes <code>#![dialect(Rattle)]</code> kernels with <code>requires</code>/<code>ensures</code> contracts, AnTT proof configuration and a zero-Cargo Rust 2024 preview. Only the local preview has been tested; native verification remains pending.</p><p>Related browser tool: <a href=\"https://holdwins.com/en/futures-calculator/\">HoldWins Futures calculator</a>.</p>",
+  "creators": [
+    {
+      "name": "HoldWins Quant Engineering"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "Rattle programming language",
+    "AnTT",
+    "formal verification",
+    "dependent types",
+    "quantitative finance",
+    "fixed-point arithmetic",
+    "Position Sizing, R-Multiple Expectancy and Fractional Kelly"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://holdwins.com/en/futures-calculator/",
+      "relation": "isSupplementTo"
+    },
+    {
+      "identifier": "https://holdwins.com/futures-calculator/",
+      "relation": "isSupplementTo"
+    }
+  ]
+}
